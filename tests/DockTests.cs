@@ -20,6 +20,10 @@ internal static class DockTests
     [STAThread]
     private static int Main(string[] args)
     {
+        // Framework Process.StandardInput inherits Console.InputEncoding. Under
+        // code page 65001 the default preamble corrupts the first JSON line.
+        if (Console.InputEncoding.CodePage == 65001)
+            Console.InputEncoding = new System.Text.UTF8Encoding(false);
         if(args.Length==2 && args[0]=="--native-broker-root") return NativeBrokerIntegrationTests.Fixture(args[1]);
         if(args.Length==3 && args[0]=="--hook-readiness-server") return ManagedHookTests.Server(args[1],args[2]);
         if(args.Length==2 && args[0]=="--native-session-root") return NativeProfileSessionsTests.Fixture(args[1]);
