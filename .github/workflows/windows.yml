@@ -1,0 +1,92 @@
+name: Windows
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags: ['v*']
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: windows-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run regression suite and native job probe
+        shell: powershell
+        run: .\build.ps1 -Test
+
+  package:
+    needs: regression
+    runs-on: windows-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build and verify Windows packages
+        shell: pwsh
+        run: |
+          $channel = 'development'
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            if ($env:GITHUB_REF_NAME -cnotmatch '^v\d+\.\d+\.\d+(-preview)?$') { throw 'Invalid version tag' }
+            $channel = if ($env:GITHUB_REF_NAME.EndsWith('-preview')) { 'preview' } else { 'stable' }
+          }
+          $package = & .\package.ps1 -Channel $channel -OutputDirectory (Join-Path $env:RUNNER_TEMP 'package') |
+            Where-Object { $_.PSObject.Properties.Name -contains 'Archive' } | Select-Object -Last 1
+          if (!$package -or $package.SourceDirty -or $package.SourceCommit -ne $env:GITHUB_SHA) { throw 'Unexpected source revision.' }
+          $version = [Reflection.AssemblyName]::GetAssemblyName((Join-Path $package.Stage 'CodexDock.exe')).Version.ToString(3)
+          if ($channel -ne 'development' -and ($env:GITHUB_REF_NAME -replace '-preview$', '') -ne "v$version") { throw 'Version mismatch.' }
+          $out = Join-Path $env:RUNNER_TEMP 'dist'
+          New-Item -ItemType Directory $out | Out-Null
+          Copy-Item $package.Archive (Join-Path $out 'CodexDock-Windows-x64.zip')
+          $installer = & .\build-setup.ps1 -Version $version -BinaryDirectory $package.Stage -OutputDirectory $out | Select-Object -Last 1
+          $previous = & .\build-msi.ps1 -Version '0.1.6' -BinaryDirectory $package.Stage -OutputDirectory (Join-Path $env:RUNNER_TEMP 'previous') | Select-Object -Last 1
+          $rebuilt = & .\build-msi.ps1 -Version $version -BinaryDirectory $package.Stage -OutputDirectory (Join-Path $env:RUNNER_TEMP 'rebuilt') | Select-Object -Last 1
+          $legacy = & .\build-msi.ps1 -ParentPickerFixture -Version 0.1.4 -BinaryDirectory $package.Stage -OutputDirectory (Join-Path $env:RUNNER_TEMP 'parent-picker') | Select-Object -Last 1
+          & .\installer\Test-Setup.ps1 -Setup $installer.Setup -Installer $installer.Installer
+          & .\installer\Test-Msi.ps1 -Installer $installer.Installer -PreviousInstaller $previous.Installer -RebuiltInstaller $rebuilt.Installer -Setup $installer.Setup -ParentPickerInstaller $legacy.Installer
+          Get-ChildItem $out -File | ForEach-Object { (Get-FileHash $_.FullName).Hash.ToLowerInvariant() + '  ' + $_.Name } | Set-Content "$out\SHA256SUMS.txt" -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        if: github.ref_type == 'tag'
+        with:
+          name: windows
+          path: ${{ runner.temp }}/dist/
+          if-no-files-found: error
+          retention-days: 3
+  publish:
+    needs: package
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+      - name: Publish verified binaries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum --check SHA256SUMS.txt
+          flags=(--latest)
+          if [[ "$GITHUB_REF_NAME" == *-preview ]]; then flags=(--prerelease); fi
+          cat > notes.md <<'END'
+          **[Windows x64 setup](./CodexDockSetup.exe)**
+
+          Download CodexDockSetup.exe below. Open it, approve the administrator prompt and choose the install folder. The standalone MSI and portable ZIP are alternatives. The installer is unsigned.
+
+          Dock checks compatibility locally. Use **Check for updates** in the tray or enable daily GitHub checks. New Codex Desktop versions can require a Dock update before a second profile can start.
+
+          [Changes](https://github.com/asadkhalid-softdev/codex-dock/blob/main/CHANGELOG.md) · [Compatibility](https://github.com/asadkhalid-softdev/codex-dock#compatibility) · [Privacy](https://github.com/asadkhalid-softdev/codex-dock/blob/main/SECURITY.md) · [WiX notices](https://github.com/asadkhalid-softdev/codex-dock#license)
+
+          Independent project. OpenAI does not publish, endorse or support Codex Dock.
+          END
+          sed -i "s|(\./CodexDockSetup.exe)|(https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/CodexDockSetup.exe)|" notes.md
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag "${flags[@]}" --title "Codex Dock $GITHUB_REF_NAME for Windows" --notes-file notes.md CodexDockSetup.exe CodexDock-Windows-x64.msi CodexDock-Windows-x64.zip SHA256SUMS.txt

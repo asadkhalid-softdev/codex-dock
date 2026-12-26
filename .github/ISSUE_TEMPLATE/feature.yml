@@ -1,0 +1,16 @@
+name: Feature request
+description: Suggest an improvement for Codex Dock.
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do?
+      description: Use examples without personal information.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: How would you like Dock to behave?
+    validations:
+      required: true

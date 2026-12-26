@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <!-- WiX generates a product code for each build. The upgrade code ties the builds together. -->
+  <Package Name="Codex Dock" Manufacturer="Codex Dock" Version="$(var.Version)"
+           UpgradeCode="{69126A4C-B0AA-409B-B0B0-AA2F6579A6C0}"
+           Scope="perMachine" InstallerVersion="500">
+    <MajorUpgrade Schedule="afterInstallInitialize" AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of Codex Dock is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <PropertyRef Id="WIX_IS_NETFRAMEWORK_48_OR_LATER_INSTALLED" />
+    <Launch Condition="Installed OR WIX_IS_NETFRAMEWORK_48_OR_LATER_INSTALLED"
+            Message="Codex Dock requires .NET Framework 4.8 or later." />
+    <Property Id="LEGACYUSERINSTALL" Secure="yes">
+      <RegistrySearch Id="LegacyUserInstallPath" Root="HKCU"
+                      Key="Software\Codex Dock\Installer" Name="InstallLocation" Type="raw" Bitness="always64" />
+    </Property>
+    <Launch Condition="Installed OR NOT LEGACYUSERINSTALL"
+            Message="Uninstall the earlier per-user Codex Dock from Installed apps before continuing. Your Dock profiles and chats are stored separately." />
+    <Property Id="PREVIOUSINSTALLROOT">
+      <RegistrySearch Id="PreviousInstallRoot" Root="HKLM"
+                      Key="Software\Codex Dock\Installer" Name="InstallRoot" Type="raw" Bitness="always64" />
+    </Property>
+    <Property Id="INSTALLROOT" Secure="yes" />
+    <SetProperty Id="INSTALLROOT" Value="[PREVIOUSINSTALLROOT]" Before="CostFinalize"
+                 Condition="(Installed OR WIX_UPGRADE_DETECTED) AND PREVIOUSINSTALLROOT AND NOT INSTALLROOT" />
+    <SetProperty Id="ARPINSTALLLOCATION" Value="[INSTALLFOLDER]" After="CostFinalize" Sequence="execute" />
+
+    <Icon Id="DockIcon.ico" SourceFile="$(var.IconPath)" />
+    <Property Id="ARPPRODUCTICON" Value="DockIcon.ico" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.TermsFile)" />
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLROOT" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLROOT" Name=".">
+        <Directory Id="INSTALLFOLDER" Name="CodexDock" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+    <StandardDirectory Id="DesktopFolder" />
+
+    <Feature Id="Dock" Title="Codex Dock" Level="1">
+      <Component Id="DockApplication" Directory="INSTALLFOLDER"
+                 Guid="{2E92BC38-2996-4AAC-A7D7-553B834E6EA1}">
+        <CreateFolder>
+          <PermissionEx Sddl="D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;GRGX;;;BU)" />
+        </CreateFolder>
+        <File Id="DockExe" Source="$(var.BinaryDir)\CodexDock.exe" />
+        <File Id="DockConfig" Source="$(var.BinaryDir)\CodexDock.exe.config" />
+        <File Id="DockCleanup" Source="$(var.BinaryDir)\DockCleanup.exe" />
+        <File Id="DockLicense" Source="$(var.LicensePath)" />
+        <Shortcut Id="StartDock" Directory="ProgramMenuFolder" Name="Codex Dock"
+                  Target="[#DockExe]" WorkingDirectory="INSTALLFOLDER"
+                  Icon="DockIcon.ico" Show="maximized" />
+        <Shortcut Id="DesktopDock" Directory="DesktopFolder" Name="Codex Dock"
+                  Target="[#DockExe]" WorkingDirectory="INSTALLFOLDER"
+                  Icon="DockIcon.ico" Show="maximized" />
+        <RemoveFolder Id="RemoveDockFolder" On="uninstall" />
+        <RegistryValue Root="HKLM" Key="Software\Codex Dock\Installer" Name="InstallRoot"
+                       Type="string" Value="[INSTALLROOT]" KeyPath="yes" />
+      </Component>
+    </Feature>
+  </Package>
+</Wix>

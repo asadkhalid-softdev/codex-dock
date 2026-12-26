@@ -1,0 +1,25 @@
+name: Bug report
+description: Report a reproducible Dock problem using fictional data.
+body:
+  - type: markdown
+    attributes:
+      value: "For vulnerabilities use SECURITY.md. Remove account details, paths, chats and tokens."
+  - type: input
+    id: versions
+    attributes:
+      label: Windows, Dock and Codex Desktop versions
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include the install method and whether the profile was open, stopped or in the background.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
