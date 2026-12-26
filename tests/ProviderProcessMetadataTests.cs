@@ -42,7 +42,17 @@ internal static class ProviderProcessMetadataTests
             try
             {
                 Assert(Line(process)=="ready","The target fixture is confirmed running before process-memory inspection.");
-                var first=ProviderProcessMetadata.Read(process.Id,birth,hash,script);
+                ProviderMetadataSnapshot first;
+                try { first=ProviderProcessMetadata.Read(process.Id,birth,hash,script); }
+                catch(IOException ex)
+                {
+                    if(ex.Message!="Provider metadata layout is not qualified for this Windows build." ||
+                        Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion","CurrentBuildNumber","") as string=="26300") throw;
+                    Console.WriteLine("Verified unsupported provider layout rejection. Live metadata tests require build 26300.");
+                    process.StandardInput.WriteLine("exit");
+                    Assert(process.WaitForExit(5000) && process.ExitCode==0,"Unsupported layout leaves fixture intact.");
+                    return checks;
+                }
                 Assert(first.Pid==process.Id && first.Birth==birth && Native.CanonicalDirectory(first.WorkingDirectory)==Native.CanonicalDirectory(directory),
                     "A pinned native x64 process returns its actual current directory and exact creation identity.");
                 Assert(first.Environment["CODEX_HOME"]==home && first.Environment["CREATIVE_PRODUCTION_HOME"]==creative && first.Environment["USERPROFILE"]==directory,

@@ -21,10 +21,18 @@ internal static class MachineLifetimeTests
     public static int Run(string root)
     {
         checks=0;
-        var first=NativeMachineLifetime.Read();var second=NativeMachineLifetime.Read();
-        Assert(MachineLifetimeWitness.ValidObservation(first) && first.Source==NativeMachineLifetime.Source,"The qualified native boot reader returns a bounded valid observation.");
-        Assert(first.Installation==second.Installation && first.BootSequence==second.BootSequence && first.UptimeMilliseconds<=second.UptimeMilliseconds,
-            "Native boot/installation identity is stable and the Win32 64-bit uptime does not regress.");
+        if (Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion","CurrentBuildNumber","") as string=="26300")
+        {
+            var first=NativeMachineLifetime.Read();var second=NativeMachineLifetime.Read();
+            Assert(MachineLifetimeWitness.ValidObservation(first) && first.Source==NativeMachineLifetime.Source,"The qualified native boot reader returns a bounded valid observation.");
+            Assert(first.Installation==second.Installation && first.BootSequence==second.BootSequence && first.UptimeMilliseconds<=second.UptimeMilliseconds,
+                "Native boot/installation identity is stable and the Win32 64-bit uptime does not regress.");
+        }
+        else
+        {
+            try { NativeMachineLifetime.Read(); throw new Exception("Unexpected support for an unqualified Windows build."); }
+            catch(IOException ex) { Assert(ex.Message=="Unsupported Windows restart metadata layout.","Unqualified Windows build rejects the native boot layout."); }
+        }
         var before=Sample(67,10000);
         Assert(!MachineLifetimeWitness.Restarted(before,Sample(67,11000)),"An app restart, sleep, or greater same-boot uptime cannot prove a machine restart.");
         Assert(!MachineLifetimeWitness.Restarted(before,Sample(67,200)),"A regressed uptime without an advanced boot sequence cannot prove restart.");
