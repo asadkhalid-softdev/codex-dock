@@ -45,6 +45,8 @@ While Dock is visible, it checks installed Codex packages locally on startup and
 
 Choose **Check for updates** in the Dock tray for a one-time GitHub check. Enable **Check GitHub daily** for automatic notifications while Dock is open. Checks also run on the next launch when enabled. Select the available release in the tray, download setup and exit Dock before upgrading. No update is installed silently.
 
+If Windows removes an older side-by-side assembly (error 14001), Dock can use a verified replacement package to reopen the same background profile. Quit uses that path too. Dock checks the profile directory and process identity before forwarding. It does not force-close the account. Unknown package versions still require a compatibility update.
+
 ## Use the tray
 
 - Click a row or choose its tray Open action to restore an account.

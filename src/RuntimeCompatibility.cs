@@ -19,10 +19,11 @@ namespace CodexDock
         internal const string PreviousLauncherRuntime = "OpenAI.CodexPrimaryRuntime.v26-1218-836-0_26.1218.836.0_x64__3k8sg7r9htsxt";
         internal const string PreviousLauncherBundle = "83f774a7bc1eb313be2f8dec21de074db609ab1bc94e135eee051f835cc5f9c8";
         internal const string PreviousLauncherCore = "eec68e349be489dae916a63c8d63ded1e5ed4467d8938672f48fd8fcd3f47e57";
-        internal const string CurrentLauncherDesktop = "OpenAI.Codex_26.1218.6710.0_x64__2p2nqsd0c76g0";
+        internal const string RetiredLauncherDesktop = "OpenAI.Codex_26.1218.6710.0_x64__2p2nqsd0c76g0";
+        internal const string CurrentLauncherDesktop = "OpenAI.Codex_26.1218.14179.0_x64__2p2nqsd0c76g0";
         internal const string CurrentLauncherRuntime = "OpenAI.CodexPrimaryRuntime.v26-1221-1159-0_26.1221.1159.0_x64__3k8sg7r9htsxt";
-        internal const string CurrentLauncherBundle = "989c8e9108b1cc6c60e794d6ab3269371a77a18e3cd2de274294219b9e2b3475";
-        internal const string CurrentLauncherCore = "354298e06c4272b6e5413bfd0554bc8f35e7862bc0dabe432909948964751beb";
+        internal const string CurrentLauncherBundle = "677cc6970dc57de4bed3a65e5575e51945acdcd93d44b5b0c82ccc04815c8880";
+        internal const string CurrentLauncherCore = "fec77e622ad6f7f56da64dfc0cfc52adc0b5e2d86fe05c70460c2ec1c3d2c330";
         internal static string Hash(string path)
         {
             // CNG avoids the managed SHA implementation's cost when reading
@@ -39,6 +40,7 @@ namespace CodexDock
         internal static void RequireLauncherPackages(string desktop, string primary)
         {
             if (desktop == CurrentLauncherDesktop && primary == CurrentLauncherRuntime) return;
+            if (desktop == RetiredLauncherDesktop && primary == CurrentLauncherRuntime) return;
             if (desktop == PreviousLauncherDesktop && primary == PreviousLauncherRuntime) return;
             RequirePackages(desktop, primary);
         }
@@ -59,6 +61,10 @@ namespace CodexDock
                 case PreviousLauncherDesktop:
                     bundle = PreviousLauncherBundle;
                     core = PreviousLauncherCore;
+                    return true;
+                case RetiredLauncherDesktop:
+                    bundle = "989c8e9108b1cc6c60e794d6ab3269371a77a18e3cd2de274294219b9e2b3475";
+                    core = "354298e06c4272b6e5413bfd0554bc8f35e7862bc0dabe432909948964751beb";
                     return true;
                 case CurrentLauncherDesktop:
                     bundle = CurrentLauncherBundle;

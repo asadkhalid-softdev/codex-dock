@@ -314,11 +314,42 @@ namespace CodexDock
                 catch (Win32Exception error)
                 {
                     if (error.NativeErrorCode != 14001) throw;
-                    throw new IOException("Windows removed parts of this account's older Codex installation. " +
-                        "The account is still running. Once its work finishes, use Codex’s own Quit command if available, then reopen it in Dock.", error);
+                    if (!launcherOnly || profile.IsDefault) throw;
+                    // The retired package may no longer have its side-by-side assembly.
+                    // Send the activation through the verified replacement, using the
+                    // original user-data directory for Electron's single-instance lock.
+                    var replacement = CheckInstalledLauncher();
+                    var activationInfo = ReplacementActivation(profile, instance, Inventory(), replacement, threadUri);
+                    if (!Native.ProcessAlive(instance.Pid,instance.Birth))
+                        throw new IOException("This profile exited during the update. Try opening it again.");
+                    using (var hop = Process.Start(activationInfo))
+                    {
+                        if (!hop.WaitForExit(10000))
+                            throw new IOException("Codex did not finish forwarding the request. Check the profile before retrying.");
+                    }
+                    var clock = Stopwatch.StartNew();
+                    while (clock.ElapsedMilliseconds < 8000)
+                    {
+                        if (Native.Windows(instance.Pid).Any(w => w.ProcessStartedUtcTicks == instance.Birth &&
+                            w.ClassName == "Chrome_WidgetWin_1" && w.Visible)) return;
+                        Thread.Sleep(150);
+                    }
+                    throw new IOException("The older Codex window did not return after the update. No work was stopped.", error);
                 }
                 if(!Native.ProcessAlive(instance.Pid,instance.Birth)) throw new IOException("The original account ended during activation. Its managed startup source must be re-established before more work can start.");
             }
+        }
+
+        internal static ProcessStartInfo ReplacementActivation(Profile profile, DesktopInstance original,
+            List<DesktopInstance> inventory, string replacement, string threadUri)
+        {
+            var matches = inventory.Where(i => Matches(profile,i)).ToList();
+            if (profile.IsDefault || original.IsDefault || !Matches(profile,original) || matches.Count != 1 ||
+                matches[0].IsDefault || matches[0].Pid != original.Pid || matches[0].Birth != original.Birth ||
+                !String.Equals(matches[0].Exe,original.Exe,StringComparison.OrdinalIgnoreCase) ||
+                String.Equals(original.Exe,replacement,StringComparison.OrdinalIgnoreCase))
+                throw new IOException("Cannot verify a unique running profile and a replacement Codex installation.");
+            return ActivationSettings(profile,replacement,Path.Combine(Path.GetDirectoryName(replacement),"resources","codex.exe"),threadUri);
         }
 
         private static void WaitForDefaultWindow(Profile profile, DesktopInstance original)

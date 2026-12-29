@@ -52,7 +52,7 @@ Dock reads local Codex sign-in data to fetch account details from ChatGPT and re
 **Known limitations.** A Codex Desktop update can prevent a second profile from launching or restoring until Dock supports the new version. Let active tasks finish before quitting an affected profile. Windows may warn about the unsigned installer. Installer tests run on GitHub-hosted Windows runners. Live two-account testing has been limited to one PC.
 
 - **Windows x64**, **.NET Framework 4.8**, and the official Codex Desktop app.
-- Version 0.2.0 supports **Desktop 26.1218.6710.0** with **primary runtime 26.1221.1159.0** and the earlier pair 26.1215.5372.0 / 26.1218.836.0. The tray reports local compatibility. The default profile uses Windows app registration.
+- Version 0.2.1 supports **Desktop 26.1218.14179.0** and **26.1218.6710.0** with **primary runtime 26.1221.1159.0** and the earlier pair 26.1215.5372.0 / 26.1218.836.0. The tray reports local compatibility. The default profile uses Windows app registration.
 - Shared workspace reads local chat metadata. Each profile still owns its chats, approvals, and sign-in. Use separate Git worktrees when both accounts are editing the same repository.
 
 The package includes an optional utility for cleaning up hooks installed by older Dock builds. Normal launch uses the account picker and shared workspace without hook setup. See the [setup guide](docs/setup.md#upgrade-from-a-hook-enabled-preview) for legacy cleanup.
@@ -84,7 +84,7 @@ From the repository on Windows, run:
 .\bin\CodexDock.exe
 ```
 
-Run `.\build.ps1 -Test` for the regression suite, `.\build-setup.ps1 -Version 0.2.0` to build the setup EXE and MSI, or `.\package.ps1` to build the portable ZIP. The MSI build uses a .NET runtime (8 or later) and downloads the pinned WiX toolset to the local build cache. See [validation](docs/validation.md) and [current status](docs/progress.md) for test coverage and deferred work.
+Run `.\build.ps1 -Test` for the regression suite, `.\build-setup.ps1 -Version 0.2.1` to build the setup EXE and MSI, or `.\package.ps1` to build the portable ZIP. The MSI build uses a .NET runtime (8 or later) and downloads the pinned WiX toolset to the local build cache. See [validation](docs/validation.md) and [current status](docs/progress.md) for test coverage and deferred work.
 
 ## License
 

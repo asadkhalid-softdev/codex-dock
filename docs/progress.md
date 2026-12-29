@@ -10,6 +10,15 @@ their advanced recovery work are deferred, not completed and not current release
 criteria. Their source/tests and historical evidence are retained. The normal
 launcher and shortcuts do not start their broker or consult their metadata.
 
+## 0.2.1 recovery checks
+
+After a Store update from Desktop 26.1218.6710.0 to 26.1218.14179.0,
+Windows returned activation error 14001 for the retired executable.
+The verified new package restored the original isolated window in the
+same process. Quit then stopped that profile normally from the background.
+The user confirmed chats and background restore after reopening on the
+new build. The default profile retained its process and window throughout.
+
 ## Release 0.2.0
 
 Local compatibility checks, optional GitHub release notifications, public documentation and separate stable and preview publishing. See the [roadmap](../README.md#roadmap) for current priorities.

@@ -7,7 +7,7 @@ Use Windows x64 with .NET Framework 4.8. Start from main, make a focused branch,
 .\bin\CodexDock.exe
 ```
 
-The tests use temporary directories, processes, junctions and Windows UI controls. Use a disposable Windows environment for installer lifecycle tests, which install and remove machine-wide software. To build setup with .NET 8 or later, run `.\build-setup.ps1 -Version 0.2.0`. The build fetches pinned WiX packages. Use `.\package.ps1` for the portable ZIP.
+The tests use temporary directories, processes, junctions and Windows UI controls. Use a disposable Windows environment for installer lifecycle tests, which install and remove machine-wide software. To build setup with .NET 8 or later, run `.\build-setup.ps1 -Version 0.2.1`. The build fetches pinned WiX packages. Use `.\package.ps1` for the portable ZIP.
 
 Keep all examples fictional. Never commit profile homes, credentials, local caches, downloaded installers or private project names. Test profile changes with a non-sensitive workspace. Verify that opening and closing one profile leaves the other running. Report security issues [privately](SECURITY.md).
 

@@ -34,6 +34,19 @@ internal static class DesktopRestoreTests
         var restored=DesktopRuntime.OpenSelected(profile,new List<DesktopInstance>(),all=>{discovery++;return "qualified-current-runtime";},(p,exe,all)=>{Assert(exe=="qualified-current-runtime","A cold launch uses the currently qualified package.");launch++;},show);
         Assert(!restored && discovery==2 && launch==1,"A missing account takes the normal cold/guarded launch route.");
         var defaultProfile = new Profile { Id = "default", Name = "Default", IsDefault = true };
+        var uri="codex://threads/"+Guid.NewGuid().ToString("D");
+        var hop=DesktopRuntime.ReplacementActivation(profile,instance,instances,current.Exe,uri);
+        Assert(hop.FileName==current.Exe && hop.Arguments.Contains(DesktopRuntime.Quote(profile.WebDirectory)) &&
+            hop.Arguments.EndsWith(DesktopRuntime.Quote(uri)) && hop.EnvironmentVariables["CODEX_HOME"]==Path.Combine(profile.Root,"codex"),
+            "The new executable forwards to the original isolated account and thread.");
+        Assert(hop.EnvironmentVariables["CODEX_CLI_PATH"]==Path.Combine(Path.GetDirectoryName(current.Exe),"resources","codex.exe"),
+            "The recovery hop uses the new verified package's CLI.");
+        Throws(()=>DesktopRuntime.ReplacementActivation(profile,instance,duplicate,current.Exe,null),"Ambiguous recovery target");
+        Throws(()=>DesktopRuntime.ReplacementActivation(defaultProfile,current,instances,instance.Exe,null),"Default profile cannot use isolated recovery");
+        Throws(()=>DesktopRuntime.ReplacementActivation(profile,instance,instances,instance.Exe,null),"Do not retry the same broken executable");
+        var reused = new DesktopInstance {Pid=instance.Pid,Birth=instance.Birth+1,Exe=instance.Exe,WebDirectory=profile.WebDirectory};
+        Throws(()=>DesktopRuntime.ReplacementActivation(profile,instance,new List<DesktopInstance>{reused},current.Exe,null),"Reused PID cannot receive recovery");
+        Throws(()=>DesktopRuntime.ReplacementActivation(profile,instance,new List<DesktopInstance>{other},current.Exe,null),"Never recover through a different account");
         var nativeOpens = 0;
         Action openDefault = () => nativeOpens++;
         var onlyIsolated = new List<DesktopInstance> { instance };

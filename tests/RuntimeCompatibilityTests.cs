@@ -67,6 +67,12 @@ internal static class RuntimeCompatibilityTests
         Throws(() => RuntimeCompatibility.RequireLauncherPackages(RuntimeCompatibility.CurrentLauncherDesktop, RuntimeCompatibility.PrimaryRuntime),
             "The current Desktop package cannot be combined with an arbitrary primary runtime.");
         string launcherBundle, launcherCore;
+        RuntimeCompatibility.RequireLauncherPackages(RuntimeCompatibility.RetiredLauncherDesktop,RuntimeCompatibility.CurrentLauncherRuntime);
+        var retired = Path.Combine(root,RuntimeCompatibility.RetiredLauncherDesktop,"app","ChatGPT.exe");
+        Assert(RuntimeCompatibility.TryGetLauncherAssetHashes(retired,out launcherBundle,out launcherCore) &&
+            launcherBundle=="989c8e9108b1cc6c60e794d6ab3269371a77a18e3cd2de274294219b9e2b3475" &&
+            launcherCore=="354298e06c4272b6e5413bfd0554bc8f35e7862bc0dabe432909948964751beb",
+            "The older Desktop keeps its original hashes even though it shares the primary runtime.");
         var current = Path.Combine(root, RuntimeCompatibility.CurrentLauncherDesktop, "app", "ChatGPT.exe");
         Assert(RuntimeCompatibility.TryGetLauncherAssetHashes(current, out launcherBundle, out launcherCore) &&
             launcherBundle == RuntimeCompatibility.CurrentLauncherBundle && launcherCore == RuntimeCompatibility.CurrentLauncherCore,

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- Support Codex Desktop 26.1218.14179.0 with primary runtime 26.1221.1159.0.
+- Restore or quit a background profile when Windows removes an older Desktop assembly during an update. Dock forwards the request through the verified replacement using the original profile directory.
+
 ## 0.2.0
 
 - Check the installed Codex Desktop and runtime locally and report compatibility in the tray.
